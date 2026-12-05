@@ -1,0 +1,909 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SaberSturm Scoreboard</title>
+
+<style>
+:root {
+    --blue: #0759c7;
+    --blue-dark: #032b68;
+    --red: #d71920;
+    --red-dark: #690b10;
+    --bg: #101114;
+    --white: #ffffff;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+}
+
+.scoreboard {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.header {
+    height: 9%;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #090a0c;
+    letter-spacing: 5px;
+    font-size: clamp(14px, 2vw, 24px);
+    font-weight: 900;
+    position: relative;
+}
+
+.main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 0.75fr 1fr;
+    min-height: 0;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: 2%;
+    transition: filter 0.2s;
+}
+
+.red {
+    background: linear-gradient(145deg, var(--red), var(--red-dark));
+}
+
+.blue {
+    background: linear-gradient(145deg, var(--blue), var(--blue-dark));
+}
+
+.team-name {
+    width: 90%;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid rgba(255,255,255,0.5);
+    color: white;
+    font-size: clamp(20px, 4vw, 48px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-align: center;
+    text-transform: uppercase;
+    outline: none;
+    padding: 5px;
+    user-select: text;
+}
+
+.team-name:focus {
+    border-bottom: 2px solid white;
+}
+
+.score {
+    font-size: clamp(110px, 23vw, 300px);
+    line-height: 0.9;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.score-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.score-btn {
+    border: 3px solid rgba(255,255,255,0.8);
+    background: rgba(0,0,0,0.15);
+    color: white;
+    width: clamp(55px, 7vw, 100px);
+    height: clamp(65px, 8vw, 100px);
+    font-size: clamp(22px, 3.5vw, 42px);
+    font-weight: bold;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.score-btn:active,
+.control-btn:active,
+.winner-btn:active {
+    transform: scale(0.94);
+}
+
+.minus-btn {
+    background: rgba(0,0,0,0.3);
+    border-color: rgba(255,255,255,0.5);
+}
+
+.winner-btn {
+    border: 2px solid white;
+    background: rgba(0,0,0,0.2);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 6px;
+    font-size: clamp(12px, 1.5vw, 17px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.winner-btn.selected {
+    background: white;
+    color: black;
+}
+
+.winner-side {
+    box-shadow: inset 0 0 0 8px #ffce47;
+    filter: brightness(1.2);
+}
+
+.loser-side {
+    filter: brightness(0.45);
+}
+
+.center {
+    background: #17191e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 10px;
+}
+
+/* SABERSTURM LOGO */
+
+.saber-logo {
+    width: 170px;
+    height: 115px;
+    object-fit: contain;
+    margin-bottom: -5px;
+}
+
+.timer-label {
+    color: #aaa;
+    font-size: clamp(11px, 1.5vw, 16px);
+    font-weight: bold;
+    letter-spacing: 3px;
+}
+
+.timer {
+    font-size: clamp(85px, 11vw, 160px);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -4px;
+    white-space: nowrap;
+    color: #ffffff;
+    transition: color 0.2s;
+}
+
+/* TIMER COLORS */
+
+.timer.running {
+    color: #ffffff;
+}
+
+.timer.paused {
+    color: #ffbd36;
+}
+
+.timer.overtime {
+    color: #ff8c00;
+}
+
+.timer.finished {
+    color: #ff4040;
+}
+
+.timer-status {
+    font-size: clamp(12px, 1.5vw, 17px);
+    color: #aaa;
+    letter-spacing: 3px;
+    font-weight: 900;
+}
+
+.timer-status.running {
+    color: #55d98a;
+}
+
+.timer-status.paused {
+    color: #ffbd36;
+}
+
+.timer-status.overtime {
+    color: #ff8c00;
+}
+
+.timer-status.finished {
+    color: #ff4040;
+}
+
+.timer-status.ready {
+    color: #aaaaaa;
+}
+
+.clear-winner {
+    background: transparent;
+    border: 1px solid #555;
+    color: #aaa;
+    padding: 8px 15px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+/* ROUND NUMBER */
+
+.round-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: #aaa;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 3px;
+}
+
+.round-display input {
+    width: 90px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #555;
+    color: white;
+    padding: 3px;
+    text-align: center;
+    font-size: 50px;
+    font-weight: 900;
+    outline: none;
+}
+
+.round-display input:focus {
+    border-bottom-color: #ffbd36;
+}
+
+.footer {
+    background: #090a0c;
+    min-height: 85px;
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.control-btn {
+    border: 1px solid #555;
+    background: #25282e;
+    color: white;
+    padding: 13px 24px;
+    border-radius: 6px;
+    font-size: clamp(12px, 1.5vw, 16px);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.control-btn.overtime-btn {
+    background: #a66b00;
+    border-color: #ffbd36;
+}
+
+.control-btn.reset-match {
+    background: #4a1717;
+}
+
+@media (max-width: 600px) {
+    .main {
+        grid-template-columns: 1fr 0.85fr 1fr;
+    }
+
+    .team-name {
+        font-size: 17px;
+        letter-spacing: 1px;
+    }
+
+    .score {
+        font-size: 18vw;
+    }
+
+    .score-controls {
+        gap: 4px;
+    }
+
+    .score-btn {
+        width: 42px;
+        height: 52px;
+        font-size: 21px;
+        border-width: 2px;
+    }
+
+    .timer {
+        font-size: 13vw;
+        letter-spacing: -2px;
+    }
+
+    .center {
+        gap: 12px;
+    }
+
+    .saber-logo {
+        width: 110px;
+        height: 75px;
+        margin-bottom: -5px;
+    }
+
+    .winner-btn {
+        padding: 9px 5px;
+        font-size: 10px;
+    }
+
+    .round-display {
+        font-size: 11px;
+        gap: 3px;
+    }
+
+    .round-display input {
+        width: 55px;
+        font-size: 36px;
+    }
+
+    .footer {
+        gap: 7px;
+        min-height: 95px;
+    }
+
+    .control-btn {
+        padding: 10px;
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="scoreboard" id="scoreboard">
+
+    <header class="header">
+        SABERSTURM
+    </header>
+
+    <main class="main">
+
+        <!-- LEFT: RED SIDE -->
+        <section class="side red" id="redSide">
+
+            <input class="team-name" id="redName"
+                value="RED" maxlength="16">
+
+            <div class="score" id="redScore">0</div>
+
+            <div class="score-controls">
+                <button class="score-btn minus-btn"
+                    onclick="changeScore('red', -1)">-1</button>
+
+                <button class="score-btn"
+                    onclick="changeScore('red', 1)">+1</button>
+
+                <button class="score-btn"
+                    onclick="changeScore('red', 2)">+2</button>
+            </div>
+
+            <button class="winner-btn" id="redWinner"
+                onclick="setWinner('red')">
+                RED WINS
+            </button>
+
+        </section>
+
+        <!-- CENTER TIMER -->
+        <section class="center">
+
+            <img
+                src="https://raw.githubusercontent.com/mainquestcebu/SaberSturm/main/SaberSturm%20Logo%20Color.png"
+                class="saber-logo"
+                alt="SaberSturm Logo">
+
+            <div class="timer-label">MATCH TIMER</div>
+
+            <div class="timer" id="timer">1:30</div>
+
+            <div class="timer-status ready" id="timerStatus">
+                READY
+            </div>
+
+            <button class="clear-winner" onclick="clearWinner()">
+                CLEAR WINNER
+            </button>
+
+            <div class="round-display">
+                ROUND
+                <input type="number" id="roundNumber" value="1" min="1">
+            </div>
+
+        </section>
+
+        <!-- RIGHT: BLUE SIDE -->
+        <section class="side blue" id="blueSide">
+
+            <input class="team-name" id="blueName"
+                value="BLUE" maxlength="16">
+
+            <div class="score" id="blueScore">0</div>
+
+            <div class="score-controls">
+                <button class="score-btn minus-btn"
+                    onclick="changeScore('blue', -1)">-1</button>
+
+                <button class="score-btn"
+                    onclick="changeScore('blue', 1)">+1</button>
+
+                <button class="score-btn"
+                    onclick="changeScore('blue', 2)">+2</button>
+            </div>
+
+            <button class="winner-btn" id="blueWinner"
+                onclick="setWinner('blue')">
+                BLUE WINS
+            </button>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+
+        <button class="control-btn" onclick="resetTimer()">
+            RESET 1:30
+        </button>
+
+        <button class="control-btn overtime-btn"
+            onclick="startOvertime()">
+            OVERTIME 0:30
+        </button>
+
+        <button class="control-btn" onclick="undo()">
+            UNDO
+        </button>
+
+        <button class="control-btn reset-match"
+            onclick="resetMatch()">
+            RESET MATCH
+        </button>
+
+        <button class="control-btn" onclick="toggleFullscreen()">
+            FULLSCREEN
+        </button>
+
+    </footer>
+
+</div>
+
+<script>
+const REGULAR_TIME = 90;
+const OVERTIME_TIME = 30;
+
+let redScore = 0;
+let blueScore = 0;
+
+let remaining = REGULAR_TIME;
+let running = false;
+let overtime = false;
+let endTime = null;
+let interval = null;
+let history = [];
+
+const timerDisplay = document.getElementById("timer");
+const timerStatus = document.getElementById("timerStatus");
+
+// SELECT ENTIRE TEAM NAME WHEN CLICKED
+
+document.querySelectorAll(".team-name").forEach(input => {
+    input.addEventListener("focus", function() {
+        this.select();
+    });
+
+    input.addEventListener("click", function() {
+        this.select();
+    });
+});
+
+// BUTTON CLICK SOUND
+
+let audioContext;
+
+function clickSound() {
+    try {
+        audioContext = audioContext ||
+            new (window.AudioContext || window.webkitAudioContext)();
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.frequency.value = 650;
+        gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(
+            0.001, audioContext.currentTime + 0.06
+        );
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 0.06);
+
+    } catch (e) {
+        console.log("Audio unavailable");
+    }
+}
+
+// PLAY SOUND FOR ALL BUTTONS
+
+document.querySelectorAll("button").forEach(button => {
+    button.addEventListener("click", clickSound);
+});
+
+// SCORE MANAGEMENT
+
+function changeScore(side, amount) {
+
+    if (running) {
+        pauseTimer();
+    }
+
+    history.push({
+        red: redScore,
+        blue: blueScore
+    });
+
+    if (side === "red") {
+        redScore = Math.max(0, redScore + amount);
+    } else {
+        blueScore = Math.max(0, blueScore + amount);
+    }
+
+    updateScores();
+}
+
+function updateScores() {
+    document.getElementById("redScore").textContent = redScore;
+    document.getElementById("blueScore").textContent = blueScore;
+}
+
+// UNDO
+
+function undo() {
+
+    if (running) {
+        pauseTimer();
+    }
+
+    if (history.length === 0) return;
+
+    const previous = history.pop();
+
+    redScore = previous.red;
+    blueScore = previous.blue;
+
+    updateScores();
+}
+
+// WINNER INDICATOR
+
+function setWinner(side) {
+
+    // STOP TIMER WHEN A WINNER IS DECLARED
+    if (running) {
+        pauseTimer();
+    }
+
+    document.getElementById("redSide")
+        .classList.remove("winner-side", "loser-side");
+
+    document.getElementById("blueSide")
+        .classList.remove("winner-side", "loser-side");
+
+    document.getElementById("redWinner")
+        .classList.remove("selected");
+
+    document.getElementById("blueWinner")
+        .classList.remove("selected");
+
+    if (side === "red") {
+
+        document.getElementById("redSide")
+            .classList.add("winner-side");
+
+        document.getElementById("blueSide")
+            .classList.add("loser-side");
+
+        document.getElementById("redWinner")
+            .classList.add("selected");
+
+    } else {
+
+        document.getElementById("blueSide")
+            .classList.add("winner-side");
+
+        document.getElementById("redSide")
+            .classList.add("loser-side");
+
+        document.getElementById("blueWinner")
+            .classList.add("selected");
+    }
+}
+
+function clearWinner() {
+
+    document.getElementById("redSide")
+        .classList.remove("winner-side", "loser-side");
+
+    document.getElementById("blueSide")
+        .classList.remove("winner-side", "loser-side");
+
+    document.getElementById("redWinner")
+        .classList.remove("selected");
+
+    document.getElementById("blueWinner")
+        .classList.remove("selected");
+}
+
+// TIMER STATUS
+
+function setStatus(status) {
+
+    timerStatus.textContent = status;
+
+    timerStatus.className = "timer-status " +
+        status.toLowerCase().replace("!", "");
+
+    timerDisplay.className = "timer";
+
+    if (status === "RUNNING") {
+        timerDisplay.classList.add("running");
+    }
+
+    if (status === "PAUSED") {
+        timerDisplay.classList.add("paused");
+    }
+
+    if (status === "OVERTIME") {
+        timerDisplay.classList.add("overtime");
+    }
+
+    if (status === "TIME!") {
+        timerDisplay.classList.add("finished");
+    }
+}
+
+// TIMER MANAGEMENT
+
+function toggleTimer() {
+    if (running) {
+        pauseTimer();
+    } else {
+        startTimer();
+    }
+}
+
+function startTimer() {
+    if (remaining <= 0) return;
+
+    running = true;
+    endTime = Date.now() + remaining * 1000;
+
+    setStatus(overtime ? "OVERTIME" : "RUNNING");
+
+    clearInterval(interval);
+    interval = setInterval(updateTimer, 50);
+
+    updateTimer();
+}
+
+function pauseTimer() {
+    if (!running) return;
+
+    remaining = Math.max(
+        0,
+        Math.ceil((endTime - Date.now()) / 1000)
+    );
+
+    running = false;
+    clearInterval(interval);
+
+    setStatus("PAUSED");
+    renderTimer();
+}
+
+function updateTimer() {
+
+    remaining = Math.max(
+        0,
+        Math.ceil((endTime - Date.now()) / 1000)
+    );
+
+    renderTimer();
+
+    if (remaining <= 0) {
+
+        remaining = 0;
+        running = false;
+
+        clearInterval(interval);
+
+        setStatus("TIME!");
+
+        renderTimer();
+        playSound();
+    }
+}
+
+function renderTimer() {
+
+    const minutes = Math.floor(remaining / 60);
+    const seconds = remaining % 60;
+
+    timerDisplay.textContent =
+        minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+function resetTimer() {
+
+    running = false;
+    clearInterval(interval);
+
+    overtime = false;
+    remaining = REGULAR_TIME;
+
+    setStatus("READY");
+    renderTimer();
+}
+
+function startOvertime() {
+
+    running = false;
+    clearInterval(interval);
+
+    overtime = true;
+    remaining = OVERTIME_TIME;
+
+    renderTimer();
+    startTimer();
+}
+
+// RESET ENTIRE MATCH
+
+function resetMatch() {
+
+    if (!confirm("Reset scores and timer?")) return;
+
+    redScore = 0;
+    blueScore = 0;
+    history = [];
+
+    updateScores();
+    resetTimer();
+    clearWinner();
+
+    document.getElementById("roundNumber").value = 1;
+}
+
+// SOUND WHEN TIME EXPIRES
+
+function playSound() {
+
+    try {
+        audioContext = audioContext ||
+            new (window.AudioContext || window.webkitAudioContext)();
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.frequency.value = 800;
+        gain.gain.value = 0.2;
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 0.8);
+
+    } catch (e) {
+        console.log("Audio unavailable");
+    }
+}
+
+// FULLSCREEN
+
+function toggleFullscreen() {
+
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+    } else {
+        document.exitFullscreen?.();
+    }
+}
+
+// SCREEN CLICK TO START / PAUSE
+
+document.getElementById("scoreboard").addEventListener("click", (event) => {
+
+    if (event.target.closest("button")) return;
+    if (event.target.closest("input")) return;
+
+    toggleTimer();
+});
+
+// KEYBOARD SHORTCUTS
+
+document.addEventListener("keydown", (event) => {
+
+    if (event.target.tagName === "INPUT") return;
+
+    if (event.code === "Space") {
+        event.preventDefault();
+        toggleTimer();
+    }
+
+    if (event.key.toLowerCase() === "r") {
+        resetTimer();
+    }
+
+    if (event.key.toLowerCase() === "o") {
+        startOvertime();
+    }
+
+    if (event.key === "ArrowLeft") {
+        changeScore("red", 1);
+    }
+
+    if (event.key === "ArrowRight") {
+        changeScore("blue", 1);
+    }
+
+    if (event.key.toLowerCase() === "z") {
+        changeScore("red", 2);
+    }
+
+    if (event.key.toLowerCase() === "m") {
+        changeScore("blue", 2);
+    }
+
+    if (event.key === "Escape" && running) {
+        pauseTimer();
+    }
+});
+
+// INITIALIZE
+
+renderTimer();
+updateScores();
+
+</script>
+
+</body>
+</html>
